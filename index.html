@@ -3,18 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thống Kê Lượng Nước Hộ Gia Đình</title>
+  <title>Sổ Theo Dõi Lượng Nước Hộ Gia Đình</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    /* Hide number input spinners for cleaner table cells */
     input[type="number"].no-spinner::-webkit-inner-spin-button,
     input[type="number"].no-spinner::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -24,70 +22,73 @@
       -moz-appearance: textfield;
     }
     .table-scroll::-webkit-scrollbar {
-      height: 8px;
-      width: 8px;
+      height: 12px;
+      width: 12px;
     }
     .table-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 4px;
+      background: #e2e8f0;
+      border-radius: 6px;
     }
     .table-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
+      background: #64748b;
+      border-radius: 6px;
     }
     .table-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #475569;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+<body class="bg-slate-100 text-slate-900 min-h-screen text-base">
+  <div class="max-w-[1500px] mx-auto px-4 sm:px-6 py-6 space-y-6">
     <!-- Header -->
-    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="flex items-start sm:items-center gap-3.5">
-        <div class="w-11 h-11 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="droplets" class="w-6 h-6"></i>
-        </div>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Thống Kê Lượng Nước Hộ Gia Đình
-          </h1>
-          <p class="text-sm text-slate-500 mt-0.5">
-            Nhập cột <span class="font-semibold text-sky-700">Tổng tháng</span> để tự động phân bổ lượng nước ngẫu nhiên vào các ngày trong tháng.
-          </p>
+    <header class="bg-white p-6 rounded-2xl border-2 border-slate-200 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="droplets" class="w-8 h-8"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Sổ Theo Dõi Lượng Nước Hộ Gia Đình
+            </h1>
+            <p class="text-base text-slate-700 mt-1">
+              Nhập số vào cột <strong class="text-sky-800 bg-sky-100 px-2 py-0.5 rounded">Tổng tháng</strong>, hệ thống sẽ tự động chia đều ra các ngày trong tháng.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnAddRow" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition shadow-sm">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          Thêm hộ
+      <!-- Big, clear action buttons -->
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <button id="btnAddRow" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-base font-bold transition shadow-sm">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          Thêm 1 hộ mới
         </button>
-        <button id="btnBulkModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium transition">
-          <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
-          Tạo nhanh nhiều hộ
+        <button id="btnBulkModal" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-300 text-base font-bold transition">
+          <i data-lucide="users" class="w-5 h-5 text-sky-700"></i>
+          Thêm nhiều hộ cùng lúc
         </button>
-        <button id="btnRedistributeAll" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-medium transition">
-          <i data-lucide="shuffle" class="w-4 h-4 text-indigo-600"></i>
-          Phân bổ lại tất cả
+        <button id="btnRedistributeAll" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 border-2 border-indigo-300 text-base font-bold transition">
+          <i data-lucide="shuffle" class="w-5 h-5 text-indigo-700"></i>
+          Chia lại tất cả
         </button>
-        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          Xuất CSV
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-base font-bold transition shadow-sm">
+          <i data-lucide="download" class="w-5 h-5"></i>
+          Tải file Excel (CSV)
         </button>
-        <button id="btnClearAll" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-sm font-medium transition">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          Xóa hết
+        <button id="btnClearAll" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-300 text-base font-bold transition">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+          Xóa hết bảng
         </button>
       </div>
     </header>
 
     <!-- Controls & Constraints Bar -->
-    <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
+    <section class="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
         <div>
-          <label for="selectMonth" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tháng thống kê</label>
-          <select id="selectMonth" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <label for="selectMonth" class="block text-sm font-bold text-slate-800 mb-1.5">Chọn Tháng</label>
+          <select id="selectMonth" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600">
             <option value="1">Tháng 1</option>
             <option value="2">Tháng 2</option>
             <option value="3">Tháng 3</option>
@@ -104,139 +105,128 @@
         </div>
 
         <div>
-          <label for="inputYear" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Năm</label>
-          <input id="inputYear" type="number" min="2000" max="2100" value="2026" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label for="inputYear" class="block text-sm font-bold text-slate-800 mb-1.5">Chọn Năm</label>
+          <input id="inputYear" type="number" min="2000" max="2100" value="2026" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600" />
         </div>
 
         <div>
-          <label for="inputMinDay" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tối thiểu / lần lấy (Lít)</label>
-          <input id="inputMinDay" type="number" min="1" max="500" value="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label for="inputMinDay" class="block text-sm font-bold text-slate-800 mb-1.5">Ít nhất mỗi ngày (Lít)</label>
+          <input id="inputMinDay" type="number" min="1" max="500" value="10" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600" />
         </div>
 
         <div>
-          <label for="inputMaxDay" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tối đa / lần lấy (Lít)</label>
-          <input id="inputMaxDay" type="number" min="1" max="1000" value="50" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label for="inputMaxDay" class="block text-sm font-bold text-slate-800 mb-1.5">Nhiều nhất mỗi ngày (Lít)</label>
+          <input id="inputMaxDay" type="number" min="1" max="1000" value="50" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600" />
         </div>
 
         <div>
-          <label for="selectStep" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Làm tròn mỗi ngày</label>
-          <select id="selectStep" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <option value="5" selected>Bội số 5 lít (10, 15, 20...)</option>
-            <option value="10">Bội số 10 lít (10, 20, 30...)</option>
-            <option value="1">Số nguyên bất kỳ (1 lít)</option>
+          <label for="selectStep" class="block text-sm font-bold text-slate-800 mb-1.5">Làm tròn số lít</label>
+          <select id="selectStep" class="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600">
+            <option value="5" selected>Chia tròn 5 lít (10, 15, 20...)</option>
+            <option value="10">Chia tròn 10 lít (10, 20, 30...)</option>
+            <option value="1">Số lẻ bất kỳ (1 lít)</option>
           </select>
         </div>
       </div>
     </section>
 
     <!-- KPI Cards -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">Tổng số hộ</div>
-        <div id="kpiHouseholds" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+        <div class="text-sm font-bold text-slate-600">Tổng số hộ gia đình</div>
+        <div id="kpiHouseholds" class="text-3xl font-extrabold text-slate-900 mt-1.5">0</div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">Tổng lượng nước tháng</div>
-        <div id="kpiTotalWater" class="text-2xl font-bold text-sky-600 mt-1">0 L</div>
+      <div class="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+        <div class="text-sm font-bold text-slate-600">Tổng lượng nước cả tháng</div>
+        <div id="kpiTotalWater" class="text-3xl font-extrabold text-sky-700 mt-1.5">0 Lít</div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">Trung bình / hộ</div>
-        <div id="kpiAvgHousehold" class="text-2xl font-bold text-indigo-600 mt-1">0 L</div>
+      <div class="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+        <div class="text-sm font-bold text-slate-600">Trung bình mỗi hộ</div>
+        <div id="kpiAvgHousehold" class="text-3xl font-extrabold text-indigo-700 mt-1.5">0 Lít</div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500">Ngày lấy nhiều nhất</div>
-        <div id="kpiPeakDay" class="text-2xl font-bold text-emerald-600 mt-1">-</div>
+      <div class="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+        <div class="text-sm font-bold text-slate-600">Ngày lấy nhiều nước nhất</div>
+        <div id="kpiPeakDay" class="text-3xl font-extrabold text-emerald-700 mt-1.5">-</div>
       </div>
     </section>
 
     <!-- Main Data Table -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <h2 class="text-base font-semibold text-slate-900">Bảng phân bổ chi tiết theo ngày</h2>
-          <span id="daysBadge" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-sky-50 text-sky-700 border border-sky-200">31 ngày</span>
+    <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b-2 border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-slate-50">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="text-xl font-extrabold text-slate-900">Bảng chi tiết từng ngày</h2>
+          <span id="daysBadge" class="px-3 py-1 text-sm font-bold rounded-full bg-sky-100 text-sky-900 border border-sky-300">31 ngày</span>
         </div>
-        <p class="text-xs text-slate-500">
-          Mẹo: Nhập số vào cột <span class="font-semibold text-sky-700">Tổng nhập</span> rồi nhấn <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[11px]">Enter</kbd> hoặc click ra ngoài để tự chia. Bạn cũng có thể sửa trực tiếp từng ô ngày.
+        <p class="text-sm font-medium text-slate-700 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl">
+          Hướng dẫn: Nhập số vào ô <strong class="text-sky-800">Tổng nhập</strong> rồi bấm phím <strong>Enter</strong> (hoặc bấm ra ngoài) để tự chia ngày.
         </p>
       </div>
 
       <div class="table-scroll overflow-x-auto">
-        <table class="w-full text-sm border-collapse">
-          <thead id="tableHead" class="bg-slate-50 text-slate-600 text-xs uppercase"></thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
-          <tfoot id="tableFoot" class="bg-slate-50 font-semibold text-slate-800 border-t-2 border-slate-200"></tfoot>
+        <table class="w-full text-base border-collapse">
+          <thead id="tableHead" class="bg-slate-100 text-slate-900 text-sm font-bold uppercase"></thead>
+          <tbody id="tableBody" class="divide-y-2 divide-slate-200"></tbody>
+          <tfoot id="tableFoot" class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300"></tfoot>
         </table>
-      </div>
-    </section>
-
-    <!-- Daily Chart -->
-    <section class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-semibold text-slate-900">Biểu đồ tổng lượng nước lấy theo ngày trong tháng</h2>
-        <span class="text-xs text-slate-500">Đơn vị: Lít</span>
-      </div>
-      <div class="relative h-64">
-        <canvas id="dailyChart"></canvas>
       </div>
     </section>
   </div>
 
   <!-- Bulk Add Modal -->
-  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 border-2 border-slate-200">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">Tạo nhanh nhiều hộ gia đình</h3>
-        <button id="btnCloseBulk" type="button" class="text-slate-400 hover:text-slate-600 p-1">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <h3 class="text-xl font-extrabold text-slate-900">Thêm nhiều hộ cùng lúc</h3>
+        <button id="btnCloseBulk" type="button" class="text-slate-600 hover:text-slate-900 p-2 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
 
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label for="bulkCount" class="block text-xs font-semibold text-slate-600 mb-1">Số lượng hộ muốn thêm</label>
-          <input id="bulkCount" type="number" min="1" max="50" value="5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label for="bulkCount" class="block text-sm font-bold text-slate-800 mb-1.5">Số lượng hộ muốn thêm</label>
+          <input id="bulkCount" type="number" min="1" max="50" value="5" class="w-full rounded-xl border-2 border-slate-300 px-4 py-2.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-sky-600" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-4">
           <div>
-            <label for="bulkMinTotal" class="block text-xs font-semibold text-slate-600 mb-1">Tổng tháng từ (Lít)</label>
-            <input id="bulkMinTotal" type="number" min="10" max="5000" value="100" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <label for="bulkMinTotal" class="block text-sm font-bold text-slate-800 mb-1.5">Tổng tháng từ (Lít)</label>
+            <input id="bulkMinTotal" type="number" min="10" max="5000" value="100" class="w-full rounded-xl border-2 border-slate-300 px-4 py-2.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-sky-600" />
           </div>
           <div>
-            <label for="bulkMaxTotal" class="block text-xs font-semibold text-slate-600 mb-1">Tổng tháng đến (Lít)</label>
-            <input id="bulkMaxTotal" type="number" min="10" max="5000" value="200" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <label for="bulkMaxTotal" class="block text-sm font-bold text-slate-800 mb-1.5">Tổng tháng đến (Lít)</label>
+            <input id="bulkMaxTotal" type="number" min="10" max="5000" value="200" class="w-full rounded-xl border-2 border-slate-300 px-4 py-2.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-sky-600" />
           </div>
         </div>
         <div>
-          <label for="bulkPaste" class="block text-xs font-semibold text-slate-600 mb-1">Hoặc dán danh sách tổng (mỗi số một dòng, tùy chọn)</label>
-          <textarea id="bulkPaste" rows="3" placeholder="Ví dụ:&#10;120&#10;155&#10;180" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          <label for="bulkPaste" class="block text-sm font-bold text-slate-800 mb-1.5">Hoặc nhập sẵn danh sách tổng (mỗi số một dòng)</label>
+          <textarea id="bulkPaste" rows="4" placeholder="Ví dụ:&#10;120&#10;155&#10;180" class="w-full rounded-xl border-2 border-slate-300 px-4 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-sky-600"></textarea>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btnCancelBulk" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
-        <button id="btnConfirmBulk" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-sm font-medium text-white">Tạo &amp; Phân bổ</button>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="btnCancelBulk" type="button" class="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-base font-bold text-slate-800 hover:bg-slate-100">Đóng</button>
+        <button id="btnConfirmBulk" type="button" class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-base font-bold text-white">Tạo &amp; Chia ngày</button>
       </div>
     </div>
   </div>
 
   <!-- Clear All Confirmation Modal -->
-  <div id="clearModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center gap-3 text-rose-600">
-        <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
-        <h3 class="text-base font-bold text-slate-900">Xác nhận xóa toàn bộ?</h3>
+  <div id="clearModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 border-2 border-slate-200">
+      <div class="flex items-center gap-3 text-rose-700">
+        <i data-lucide="alert-triangle" class="w-7 h-7 shrink-0"></i>
+        <h3 class="text-xl font-extrabold text-slate-900">Xác nhận xóa hết bảng?</h3>
       </div>
-      <p class="text-sm text-slate-600">Tất cả các hộ gia đình và số liệu hiện tại sẽ bị xóa khỏi bảng.</p>
-      <div class="flex justify-end gap-2">
-        <button id="btnCancelClear" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
-        <button id="btnConfirmClear" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-medium text-white">Xóa tất cả</button>
+      <p class="text-base text-slate-700">Tất cả các hộ gia đình và số liệu hiện tại sẽ bị xóa sạch.</p>
+      <div class="flex justify-end gap-3">
+        <button id="btnCancelClear" type="button" class="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-base font-bold text-slate-800 hover:bg-slate-100">Không, giữ lại</button>
+        <button id="btnConfirmClear" type="button" class="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-base font-bold text-white">Đồng ý xóa</button>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg transition">
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900 text-white text-base font-bold shadow-xl transition">
     <span id="toastMsg"></span>
   </div>
 
@@ -254,7 +244,6 @@
         households: []
       };
 
-      let chartInstance = null;
       let toastTimer = null;
 
       function getDaysInMonth(month, year) {
@@ -271,7 +260,7 @@
         toastTimer = setTimeout(() => {
           toast.classList.add('hidden');
           toast.classList.remove('flex');
-        }, 2800);
+        }, 3000);
       }
 
       function shuffle(arr) {
@@ -282,11 +271,6 @@
         return arr;
       }
 
-      /**
-       * Distributes `total` liters across `numDays` days so that each active day
-       * receives between `minDay` and `maxDay` liters (respecting `step` when possible),
-       * and the sum of all days equals `total` exactly.
-       */
       function distributeTotal(total, numDays, minDay, maxDay, step) {
         const days = new Array(numDays).fill(0);
         const cleanTotal = Math.max(0, Math.round(Number(total) || 0));
@@ -296,14 +280,12 @@
         const safeMax = Math.max(safeMin, Math.round(maxDay));
         const safeStep = Math.max(1, Math.round(step));
 
-        // Edge case: total is smaller than minimum per day
         if (cleanTotal < safeMin) {
           const idx = Math.floor(Math.random() * numDays);
           days[idx] = cleanTotal;
-          return { days, warning: `Tổng (${cleanTotal}L) nhỏ hơn mức tối thiểu/ngày (${safeMin}L)` };
+          return { days, warning: `Tổng (${cleanTotal}L) nhỏ hơn mức ít nhất/ngày (${safeMin}L)` };
         }
 
-        // Edge case: total exceeds capacity of all days at maxDay
         if (cleanTotal > numDays * safeMax) {
           let rem = cleanTotal;
           for (let i = 0; i < numDays; i++) {
@@ -323,7 +305,6 @@
         const minK = Math.max(1, Math.ceil(cleanTotal / safeMax));
         const maxK = Math.min(numDays, Math.floor(cleanTotal / safeMin));
 
-        // Pick k naturally biased slightly away from extremes when range is wide
         let k;
         if (minK >= maxK) {
           k = minK;
@@ -340,7 +321,6 @@
 
         let rem = cleanTotal - k * safeMin;
 
-        // First pass: distribute in `safeStep` increments
         if (safeStep > 1) {
           let guard = 0;
           while (rem >= safeStep && guard < 10000) {
@@ -353,7 +333,6 @@
           }
         }
 
-        // Second pass: distribute any remaining 1-liter units so sum === cleanTotal
         let guard2 = 0;
         while (rem > 0 && guard2 < 100000) {
           guard2++;
@@ -370,9 +349,7 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // Ignore storage errors in restricted environments
-        }
+        } catch (e) {}
       }
 
       function loadState() {
@@ -385,11 +362,8 @@
               return;
             }
           }
-        } catch (e) {
-          // Ignore storage errors
-        }
+        } catch (e) {}
 
-        // Default sample households
         const numDays = getDaysInMonth(state.month, state.year);
         const samples = [
           { name: 'Hộ Nguyễn Văn An', total: 150 },
@@ -425,9 +399,8 @@
 
       function renderAll() {
         const numDays = getDaysInMonth(state.month, state.year);
-        document.getElementById('daysBadge').textContent = `${numDays} ngày (T${state.month}/${state.year})`;
+        document.getElementById('daysBadge').textContent = `${numDays} ngày (Tháng ${state.month}/${state.year})`;
 
-        // Ensure every household's days array matches numDays
         state.households.forEach((hh) => {
           if (hh.days.length !== numDays) {
             const res = distributeTotal(hh.targetTotal, numDays, state.minDay, state.maxDay, state.step);
@@ -438,7 +411,6 @@
 
         renderTable(numDays);
         renderKpis(numDays);
-        renderChart(numDays);
         saveState();
         if (window.lucide) {
           lucide.createIcons();
@@ -450,25 +422,23 @@
         const tbody = document.getElementById('tableBody');
         const tfoot = document.getElementById('tableFoot');
 
-        // Header
         let headHtml = '<tr>';
-        headHtml += '<th class="sticky left-0 z-20 bg-slate-50 px-3 py-3 text-center border-b border-r border-slate-200 w-12">STT</th>';
-        headHtml += '<th class="sticky left-12 z-20 bg-slate-50 px-3 py-3 text-left border-b border-r border-slate-200 min-w-[170px]">Tên hộ gia đình</th>';
-        headHtml += '<th class="px-3 py-3 text-center border-b border-r border-sky-200 bg-sky-50/70 text-sky-800 min-w-[105px]">Tổng nhập</th>';
-        headHtml += '<th class="px-3 py-3 text-center border-b border-r border-slate-200 min-w-[85px]">Thực tế</th>';
+        headHtml += '<th class="sticky left-0 z-20 bg-slate-100 px-3 py-3.5 text-center border-b-2 border-r border-slate-300 w-14">STT</th>';
+        headHtml += '<th class="sticky left-14 z-20 bg-slate-100 px-4 py-3.5 text-left border-b-2 border-r border-slate-300 min-w-[200px]">Tên hộ gia đình</th>';
+        headHtml += '<th class="px-3 py-3.5 text-center border-b-2 border-r border-sky-300 bg-sky-100 text-sky-950 min-w-[125px]">Tổng nhập</th>';
+        headHtml += '<th class="px-3 py-3.5 text-center border-b-2 border-r border-slate-300 min-w-[100px]">Thực tế</th>';
         for (let d = 1; d <= numDays; d++) {
-          headHtml += `<th class="px-1.5 py-3 text-center border-b border-slate-200 min-w-[46px]">N${d}</th>`;
+          headHtml += `<th class="px-1.5 py-3.5 text-center border-b-2 border-slate-300 min-w-[60px]">Ng.${d}</th>`;
         }
-        headHtml += '<th class="px-3 py-3 text-center border-b border-l border-slate-200 min-w-[90px]">Thao tác</th>';
+        headHtml += '<th class="px-3 py-3.5 text-center border-b-2 border-l border-slate-300 min-w-[150px]">Thao tác</th>';
         headHtml += '</tr>';
         thead.innerHTML = headHtml;
 
-        // Body
         if (state.households.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="${numDays + 5}" class="py-10 text-center text-slate-400">
-                Chưa có hộ gia đình nào. Nhấn <strong>Thêm hộ</strong> hoặc <strong>Tạo nhanh nhiều hộ</strong> để bắt đầu.
+              <td colspan="${numDays + 5}" class="py-12 text-center text-slate-600 text-lg font-medium">
+                Chưa có hộ gia đình nào. Hãy bấm nút <strong>Thêm 1 hộ mới</strong> ở phía trên để bắt đầu.
               </td>
             </tr>
           `;
@@ -478,27 +448,27 @@
             const target = Number(hh.targetTotal) || 0;
             const isMatch = actual === target;
             const actualClass = isMatch
-              ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-              : 'text-amber-700 bg-amber-50 border-amber-200';
+              ? 'text-emerald-900 bg-emerald-100 border-emerald-400'
+              : 'text-amber-900 bg-amber-100 border-amber-400';
 
-            let rowHtml = `<tr class="hover:bg-slate-50/80 transition" data-id="${hh.id}">`;
-            rowHtml += `<td class="sticky left-0 z-10 bg-white px-3 py-2 text-center text-slate-500 font-medium border-r border-slate-100">${idx + 1}</td>`;
+            let rowHtml = `<tr class="hover:bg-slate-50 transition" data-id="${hh.id}">`;
+            rowHtml += `<td class="sticky left-0 z-10 bg-white px-3 py-2.5 text-center text-slate-800 font-bold text-base border-r border-slate-200">${idx + 1}</td>`;
             rowHtml += `
-              <td class="sticky left-12 z-10 bg-white px-2.5 py-1.5 border-r border-slate-100">
+              <td class="sticky left-14 z-10 bg-white px-3 py-2 border-r border-slate-200">
                 <input type="text" data-action="name" data-id="${hh.id}" value="${escapeHtml(hh.name)}"
-                  class="w-full px-2 py-1 rounded-lg border border-transparent hover:border-slate-200 focus:border-sky-500 focus:bg-white focus:outline-none text-slate-800 font-medium text-sm" />
-                ${hh.warning ? `<div class="text-[10px] text-amber-600 px-2 mt-0.5">${escapeHtml(hh.warning)}</div>` : ''}
+                  class="w-full px-2.5 py-1.5 rounded-lg border-2 border-transparent hover:border-slate-300 focus:border-sky-600 focus:bg-white focus:outline-none text-slate-900 font-bold text-base" />
+                ${hh.warning ? `<div class="text-xs font-semibold text-amber-800 px-2 mt-1">${escapeHtml(hh.warning)}</div>` : ''}
               </td>
             `;
             rowHtml += `
-              <td class="px-2 py-1.5 border-r border-sky-100 bg-sky-50/30 text-center">
+              <td class="px-2.5 py-2 border-r border-sky-200 bg-sky-50 text-center">
                 <input type="number" min="0" data-action="total" data-id="${hh.id}" value="${hh.targetTotal}"
-                  class="no-spinner w-20 text-center px-2 py-1 rounded-lg border border-sky-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-bold text-sky-800 text-sm" />
+                  class="no-spinner w-24 text-center px-2 py-2 rounded-xl border-2 border-sky-500 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 font-extrabold text-sky-900 text-lg" />
               </td>
             `;
             rowHtml += `
-              <td class="px-2 py-1.5 border-r border-slate-100 text-center">
-                <span class="inline-block px-2 py-0.5 rounded-md border text-xs font-semibold ${actualClass}" title="${isMatch ? 'Khớp tổng nhập' : 'Chênh lệch do chỉnh tay'}">
+              <td class="px-2.5 py-2 border-r border-slate-200 text-center">
+                <span class="inline-block px-3 py-1 rounded-lg border-2 text-base font-extrabold ${actualClass}" title="${isMatch ? 'Khớp tổng nhập' : 'Chênh lệch do sửa tay'}">
                   ${actual}
                 </span>
               </td>
@@ -506,25 +476,25 @@
             for (let d = 0; d < numDays; d++) {
               const val = hh.days[d] || 0;
               const cellHighlight = val > 0
-                ? 'bg-sky-50 text-sky-900 font-semibold border-sky-200'
-                : 'bg-white text-slate-400 border-slate-100';
+                ? 'bg-sky-100 text-sky-950 font-extrabold border-sky-400'
+                : 'bg-slate-50 text-slate-400 font-medium border-slate-200';
               rowHtml += `
-                <td class="px-1 py-1.5 text-center">
+                <td class="px-1 py-2 text-center">
                   <input type="number" min="0" data-action="day" data-id="${hh.id}" data-day="${d}" value="${val}"
-                    class="no-spinner w-11 text-center py-1 rounded-md border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500 ${cellHighlight}" />
+                    class="no-spinner w-14 text-center py-2 rounded-lg border-2 text-base focus:outline-none focus:ring-2 focus:ring-sky-600 ${cellHighlight}" />
                 </td>
               `;
             }
             rowHtml += `
-              <td class="px-2 py-1.5 border-l border-slate-100 text-center">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" data-action="redistribute" data-id="${hh.id}" title="Phân bổ lại hộ này"
-                    class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition">
-                    <i data-lucide="shuffle" class="w-4 h-4 pointer-events-none"></i>
+              <td class="px-3 py-2 border-l border-slate-200 text-center">
+                <div class="inline-flex items-center gap-2">
+                  <button type="button" data-action="redistribute" data-id="${hh.id}"
+                    class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-sm font-bold transition">
+                    Chia lại
                   </button>
-                  <button type="button" data-action="delete" data-id="${hh.id}" title="Xóa hộ này"
-                    class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                  <button type="button" data-action="delete" data-id="${hh.id}"
+                    class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-sm font-bold transition">
+                    Xóa
                   </button>
                 </div>
               </td>
@@ -534,7 +504,6 @@
           }).join('');
         }
 
-        // Footer totals
         const dayTotals = new Array(numDays).fill(0);
         let grandTarget = 0;
         let grandActual = 0;
@@ -548,14 +517,14 @@
         });
 
         let footHtml = '<tr>';
-        footHtml += '<td class="sticky left-0 z-10 bg-slate-50 px-3 py-3 border-r border-slate-200"></td>';
-        footHtml += '<td class="sticky left-12 z-10 bg-slate-50 px-3 py-3 text-left border-r border-slate-200 text-xs uppercase text-slate-600">Tổng cộng theo ngày</td>';
-        footHtml += `<td class="px-3 py-3 text-center border-r border-sky-200 bg-sky-50/70 text-sky-800">${grandTarget}</td>`;
-        footHtml += `<td class="px-3 py-3 text-center border-r border-slate-200 text-emerald-700">${grandActual}</td>`;
+        footHtml += '<td class="sticky left-0 z-10 bg-slate-100 px-3 py-3.5 border-r border-slate-300"></td>';
+        footHtml += '<td class="sticky left-14 z-10 bg-slate-100 px-4 py-3.5 text-left border-r border-slate-300 text-sm uppercase text-slate-900">Tổng cộng theo ngày</td>';
+        footHtml += `<td class="px-3 py-3.5 text-center border-r border-sky-300 bg-sky-100 text-sky-950 text-lg">${grandTarget}</td>`;
+        footHtml += `<td class="px-3 py-3.5 text-center border-r border-slate-300 text-emerald-900 text-lg">${grandActual}</td>`;
         for (let d = 0; d < numDays; d++) {
-          footHtml += `<td class="px-1 py-3 text-center text-xs ${dayTotals[d] > 0 ? 'text-slate-900' : 'text-slate-400'}">${dayTotals[d]}</td>`;
+          footHtml += `<td class="px-1 py-3.5 text-center text-base ${dayTotals[d] > 0 ? 'text-slate-900 font-extrabold' : 'text-slate-400 font-medium'}">${dayTotals[d]}</td>`;
         }
-        footHtml += '<td class="px-3 py-3 border-l border-slate-200"></td>';
+        footHtml += '<td class="px-3 py-3.5 border-l border-slate-300"></td>';
         footHtml += '</tr>';
         tfoot.innerHTML = footHtml;
       }
@@ -582,71 +551,14 @@
           }
         });
 
-        document.getElementById('kpiHouseholds').textContent = String(count);
-        document.getElementById('kpiTotalWater').textContent = `${totalWater.toLocaleString('vi-VN')} L`;
+        document.getElementById('kpiHouseholds').textContent = `${count} hộ`;
+        document.getElementById('kpiTotalWater').textContent = `${totalWater.toLocaleString('vi-VN')} Lít`;
         document.getElementById('kpiAvgHousehold').textContent = count > 0
-          ? `${Math.round(totalWater / count).toLocaleString('vi-VN')} L`
-          : '0 L';
+          ? `${Math.round(totalWater / count).toLocaleString('vi-VN')} Lít`
+          : '0 Lít';
         document.getElementById('kpiPeakDay').textContent = peakDayIdx >= 0
-          ? `Ngày ${peakDayIdx + 1} (${peakVal} L)`
+          ? `Ngày ${peakDayIdx + 1} (${peakVal} Lít)`
           : '-';
-      }
-
-      function renderChart(numDays) {
-        const canvas = document.getElementById('dailyChart');
-        if (!canvas || typeof Chart === 'undefined') return;
-
-        const labels = Array.from({ length: numDays }, (_, i) => `N${i + 1}`);
-        const data = new Array(numDays).fill(0);
-        state.households.forEach((hh) => {
-          hh.days.forEach((v, d) => {
-            data[d] += Number(v) || 0;
-          });
-        });
-
-        if (chartInstance) {
-          chartInstance.data.labels = labels;
-          chartInstance.data.datasets[0].data = data;
-          chartInstance.update();
-          return;
-        }
-
-        chartInstance = new Chart(canvas.getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Tổng lượng nước (Lít)',
-              data,
-              backgroundColor: 'rgba(14, 165, 233, 0.78)',
-              borderColor: 'rgb(2, 132, 199)',
-              borderWidth: 1,
-              borderRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  title: (items) => `Ngày ${items[0].dataIndex + 1}/${state.month}/${state.year}`,
-                  label: (item) => `Tổng lấy: ${item.raw} lít`
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                grid: { color: '#f1f5f9' }
-              },
-              x: {
-                grid: { display: false }
-              }
-            }
-          }
-        });
       }
 
       function escapeHtml(str) {
@@ -675,7 +587,7 @@
           hh.warning = res.warning;
         });
         renderAll();
-        showToast('Đã phân bổ lại số liệu cho tất cả các hộ');
+        showToast('Đã chia lại số liệu cho tất cả các hộ');
       }
 
       function addHousehold(total = 150, name = null) {
@@ -717,10 +629,9 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Đã xuất file CSV');
+        showToast('Đã tải file Excel (CSV) về máy');
       }
 
-      // Event Listeners
       function bindEvents() {
         document.getElementById('selectMonth').addEventListener('change', (e) => {
           state.month = Number(e.target.value);
@@ -752,16 +663,15 @@
         });
 
         document.getElementById('btnAddRow').addEventListener('click', () => {
-          const randomTotal = 100 + Math.floor(Math.random() * 21) * 5; // 100..200 step 5
+          const randomTotal = 100 + Math.floor(Math.random() * 21) * 5;
           addHousehold(randomTotal);
           renderAll();
-          showToast('Đã thêm hộ gia đình mới');
+          showToast('Đã thêm 1 hộ gia đình mới');
         });
 
         document.getElementById('btnRedistributeAll').addEventListener('click', redistributeAll);
         document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
 
-        // Table delegation
         const tableBody = document.getElementById('tableBody');
         tableBody.addEventListener('change', (e) => {
           const target = e.target;
@@ -777,7 +687,7 @@
             const val = Math.max(0, Math.round(Number(target.value) || 0));
             hh.targetTotal = val;
             redistributeRow(id);
-            showToast(`Đã phân bổ ${val} lít cho ${hh.name}`);
+            showToast(`Đã chia ${val} lít cho ${hh.name}`);
           } else if (action === 'day') {
             const dayIdx = Number(target.dataset.day);
             hh.days[dayIdx] = Math.max(0, Math.round(Number(target.value) || 0));
@@ -799,7 +709,7 @@
 
           if (action === 'redistribute') {
             redistributeRow(id);
-            showToast('Đã phân bổ lại ngày lấy nước');
+            showToast('Đã chia lại ngày lấy nước');
           } else if (action === 'delete') {
             state.households = state.households.filter((h) => h.id !== id);
             renderAll();
@@ -807,7 +717,6 @@
           }
         });
 
-        // Bulk Modal
         const bulkModal = document.getElementById('bulkModal');
         const openBulk = () => {
           bulkModal.classList.remove('hidden');
@@ -832,7 +741,7 @@
               document.getElementById('bulkPaste').value = '';
               closeBulk();
               renderAll();
-              showToast(`Đã tạo ${nums.length} hộ từ danh sách`);
+              showToast(`Đã thêm ${nums.length} hộ từ danh sách`);
               return;
             }
           }
@@ -850,10 +759,9 @@
           }
           closeBulk();
           renderAll();
-          showToast(`Đã tạo thêm ${count} hộ gia đình`);
+          showToast(`Đã thêm ${count} hộ gia đình mới`);
         });
 
-        // Clear Modal
         const clearModal = document.getElementById('clearModal');
         const openClear = () => {
           clearModal.classList.remove('hidden');
@@ -869,7 +777,7 @@
           state.households = [];
           closeClear();
           renderAll();
-          showToast('Đã xóa toàn bộ dữ liệu');
+          showToast('Đã xóa hết toàn bộ bảng');
         });
       }
 
