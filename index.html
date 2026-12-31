@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -74,7 +75,7 @@
         </button>
         <button id="btnExportCsv" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-base font-bold transition shadow-sm">
           <i data-lucide="download" class="w-5 h-5"></i>
-          Tải file Excel (CSV)
+          Tải file Excel (.xlsx)
         </button>
         <button id="btnClearAll" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-300 text-base font-bold transition">
           <i data-lucide="trash-2" class="w-5 h-5"></i>
@@ -126,6 +127,34 @@
             <option value="10">Chia tròn 10 lít (10, 20, 30...)</option>
             <option value="1">Số lẻ bất kỳ (1 lít)</option>
           </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split Month Total Panel -->
+    <section class="bg-sky-50 p-5 rounded-2xl border-2 border-sky-300 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 text-sky-950">
+            <i data-lucide="calculator" class="w-6 h-6 text-sky-700"></i>
+            <h2 class="text-lg sm:text-xl font-extrabold">Chia nhanh tổng nước cả tháng cho từng hộ</h2>
+          </div>
+          <p id="splitMonthHint" class="text-sm sm:text-base font-medium text-sky-900">
+            Nhập tổng số lít của cả tháng, hệ thống sẽ tự chia cho từng hộ và tự phân bổ vào các ngày.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 shrink-0">
+          <div class="w-full sm:w-56">
+            <label for="inputMonthGrandTotal" class="block text-sm font-bold text-sky-950 mb-1.5">Tổng cả tháng (Lít)</label>
+            <input id="inputMonthGrandTotal" type="number" min="0" placeholder="Ví dụ: 750"
+              class="w-full rounded-xl border-2 border-sky-500 bg-white px-4 py-3 text-lg font-extrabold text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-600" />
+          </div>
+          <button id="btnSplitMonthTotal" type="button"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-base font-bold transition shadow-sm whitespace-nowrap">
+            <i data-lucide="split" class="w-5 h-5"></i>
+            Chia cho từng hộ
+          </button>
         </div>
       </div>
     </section>
@@ -559,6 +588,13 @@
         document.getElementById('kpiPeakDay').textContent = peakDayIdx >= 0
           ? `Ngày ${peakDayIdx + 1} (${peakVal} Lít)`
           : '-';
+
+        const hintEl = document.getElementById('splitMonthHint');
+        if (hintEl) {
+          hintEl.textContent = count > 0
+            ? `Hiện có ${count} hộ — nhập tổng cả tháng để tự chia cho ${count} hộ (khớp đúng 100% số đã nhập).`
+            : 'Chưa có hộ nào trong bảng. Hãy bấm "Thêm 1 hộ mới" hoặc "Thêm nhiều hộ cùng lúc" trước.';
+        }
       }
 
       function escapeHtml(str) {
@@ -577,6 +613,83 @@
         hh.days = res.days;
         hh.warning = res.warning;
         renderAll();
+      }
+
+      function splitTotalAcrossHouseholds(grandTotal) {
+        const count = state.households.length;
+        if (count === 0) {
+          showToast('Chưa có hộ gia đình nào để chia');
+          return;
+        }
+
+        const cleanTotal = Math.max(0, Math.round(Number(grandTotal) || 0));
+        const numDays = getDaysInMonth(state.month, state.year);
+        const safeStep = Math.max(1, Math.round(state.step));
+        const totals = new Array(count).fill(0);
+
+        if (cleanTotal > 0) {
+          // Give each household a natural share around the average
+          const weights = state.households.map(() => 0.75 + Math.random() * 0.5);
+          const weightSum = weights.reduce((a, b) => a + b, 0);
+
+          let assigned = 0;
+          for (let i = 0; i < count; i++) {
+            const rawShare = (cleanTotal * weights[i]) / weightSum;
+            let share = safeStep > 1 ? Math.round(rawShare / safeStep) * safeStep : Math.floor(rawShare);
+            // Clamp to avoid negative values
+            share = Math.max(0, share);
+            totals[i] = share;
+            assigned += share;
+          }
+
+          let diff = cleanTotal - assigned;
+
+          // Adjust in step increments first
+          if (safeStep > 1) {
+            let guard = 0;
+            while (Math.abs(diff) >= safeStep && guard < 10000) {
+              guard++;
+              if (diff > 0) {
+                const idx = Math.floor(Math.random() * count);
+                totals[idx] += safeStep;
+                diff -= safeStep;
+              } else {
+                const eligible = totals.map((v, i) => (v >= safeStep ? i : -1)).filter((i) => i >= 0);
+                if (eligible.length === 0) break;
+                const pick = eligible[Math.floor(Math.random() * eligible.length)];
+                totals[pick] -= safeStep;
+                diff += safeStep;
+              }
+            }
+          }
+
+          // Adjust remaining 1-liter units so sum equals cleanTotal exactly
+          let guard2 = 0;
+          while (diff !== 0 && guard2 < 100000) {
+            guard2++;
+            if (diff > 0) {
+              const idx = Math.floor(Math.random() * count);
+              totals[idx] += 1;
+              diff -= 1;
+            } else {
+              const eligible = totals.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
+              if (eligible.length === 0) break;
+              const pick = eligible[Math.floor(Math.random() * eligible.length)];
+              totals[pick] -= 1;
+              diff += 1;
+            }
+          }
+        }
+
+        state.households.forEach((hh, i) => {
+          hh.targetTotal = totals[i];
+          const res = distributeTotal(totals[i], numDays, state.minDay, state.maxDay, state.step);
+          hh.days = res.days;
+          hh.warning = res.warning;
+        });
+
+        renderAll();
+        showToast(`Đã chia ${cleanTotal.toLocaleString('vi-VN')} Lít cho ${count} hộ`);
       }
 
       function redistributeAll() {
@@ -604,32 +717,197 @@
         });
       }
 
-      function exportCsv() {
+      async function exportExcel() {
         const numDays = getDaysInMonth(state.month, state.year);
-        const headers = ['STT', 'Ten ho gia dinh', 'Tong nhap (Lit)', 'Thuc te (Lit)'];
-        for (let d = 1; d <= numDays; d++) headers.push(`Ngay ${d}`);
+        const totalCols = 3 + numDays; // STT, Tên hộ gia đình, Tổng, 1..numDays
 
-        const rows = [headers];
-        state.households.forEach((hh, idx) => {
-          const actual = getRowSum(hh);
-          const row = [idx + 1, `"${hh.name.replace(/"/g, '""')}"`, hh.targetTotal, actual];
-          for (let d = 0; d < numDays; d++) {
-            row.push(hh.days[d] || 0);
+        if (typeof ExcelJS === 'undefined') {
+          // Fallback to CSV if ExcelJS CDN cannot load
+          const headers = ['STT', 'Tên hộ gia đình', 'Tổng'];
+          for (let d = 1; d <= numDays; d++) headers.push(String(d));
+          const rows = [headers];
+          state.households.forEach((hh, idx) => {
+            const row = [idx + 1, `"${hh.name.replace(/"/g, '""')}"`, Number(hh.targetTotal) || 0];
+            for (let d = 0; d < numDays; d++) row.push(hh.days[d] || 0);
+            rows.push(row);
+          });
+          const grandTotal = state.households.reduce((sum, hh) => sum + (Number(hh.targetTotal) || 0), 0);
+          rows.push(['', '"TỔNG CỘNG"', grandTotal]);
+          const csvContent = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `thong_ke_nuoc_T${state.month}_${state.year}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Không tải được thư viện Excel, đã tải tạm file CSV');
+          return;
+        }
+
+        try {
+          const wb = new ExcelJS.Workbook();
+          const ws = wb.addWorksheet(`Thang ${state.month}_${state.year}`, {
+            views: [{ state: 'frozen', xSplit: 3, ySplit: 4, showGridLines: true }],
+            pageSetup: {
+              paperSize: 9, // A4
+              orientation: 'landscape',
+              fitToPage: true,
+              fitToWidth: 1,
+              fitToHeight: 1,
+              horizontalCentered: true,
+              verticalCentered: false,
+              margins: { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+            }
+          });
+
+          const thinBlack = { style: 'thin', color: { argb: 'FF000000' } };
+          const medBlack = { style: 'medium', color: { argb: 'FF000000' } };
+          const cellBorder = { top: thinBlack, left: thinBlack, bottom: thinBlack, right: thinBlack };
+          const headerBorder = { top: medBlack, left: thinBlack, bottom: medBlack, right: thinBlack };
+          const totalBorder = { top: medBlack, left: thinBlack, bottom: medBlack, right: thinBlack };
+
+          // Row 1: Title
+          ws.mergeCells(1, 1, 1, totalCols);
+          const titleCell = ws.getCell(1, 1);
+          titleCell.value = `SỔ THEO DÕI LƯỢNG NƯỚC HỘ GIA ĐÌNH — THÁNG ${state.month}/${state.year}`;
+          titleCell.font = { name: 'Arial', size: 18, bold: true, color: { argb: 'FF000000' } };
+          titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getRow(1).height = 34;
+
+          // Row 2: Subtitle
+          ws.mergeCells(2, 1, 2, totalCols);
+          const subCell = ws.getCell(2, 1);
+          subCell.value = 'Đơn vị tính: Lít';
+          subCell.font = { name: 'Arial', size: 11, italic: true, color: { argb: 'FF000000' } };
+          subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getRow(2).height = 20;
+
+          // Row 3: Spacer
+          ws.getRow(3).height = 8;
+
+          // Row 4: Headers (STT, Tên hộ gia đình, Tổng, 1..numDays)
+          const headers = ['STT', 'Tên hộ gia đình', 'Tổng'];
+          for (let d = 1; d <= numDays; d++) headers.push(String(d));
+          const headerRow = ws.getRow(4);
+          headerRow.height = 32;
+          headers.forEach((text, i) => {
+            const c = headerRow.getCell(i + 1);
+            c.value = text;
+            c.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+            c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            c.border = headerBorder;
+          });
+
+          // Data rows (no background fill, pure black borders)
+          const startRow = 5;
+          state.households.forEach((hh, idx) => {
+            const r = ws.getRow(startRow + idx);
+            r.height = 28;
+
+            const cStt = r.getCell(1);
+            cStt.value = idx + 1;
+            cStt.font = { name: 'Arial', size: 11, color: { argb: 'FF000000' } };
+            cStt.alignment = { horizontal: 'center', vertical: 'middle' };
+            cStt.border = cellBorder;
+
+            const cName = r.getCell(2);
+            cName.value = hh.name;
+            cName.font = { name: 'Arial', size: 11, color: { argb: 'FF000000' } };
+            cName.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+            cName.border = cellBorder;
+
+            const cTotal = r.getCell(3);
+            cTotal.value = Number(hh.targetTotal) || 0;
+            cTotal.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+            cTotal.alignment = { horizontal: 'center', vertical: 'middle' };
+            cTotal.numFmt = '#,##0';
+            cTotal.border = cellBorder;
+
+            for (let d = 0; d < numDays; d++) {
+              const val = Number(hh.days[d]) || 0;
+              const cDay = r.getCell(4 + d);
+              cDay.value = val;
+              cDay.font = { name: 'Arial', size: 11, bold: val > 0, color: { argb: 'FF000000' } };
+              cDay.alignment = { horizontal: 'center', vertical: 'middle' };
+              cDay.numFmt = '#,##0';
+              cDay.border = cellBorder;
+            }
+          });
+
+          // Total row: only grand total of all households (no daily column totals)
+          const lastDataRow = Math.max(startRow, startRow + state.households.length - 1);
+          const totalRowIdx = state.households.length > 0 ? lastDataRow + 1 : startRow;
+          const totalRow = ws.getRow(totalRowIdx);
+          totalRow.height = 30;
+
+          ws.mergeCells(totalRowIdx, 1, totalRowIdx, 2);
+          const cTotLbl = ws.getCell(totalRowIdx, 1);
+          cTotLbl.value = 'TỔNG CỘNG';
+          cTotLbl.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+          cTotLbl.alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getCell(totalRowIdx, 1).border = totalBorder;
+          ws.getCell(totalRowIdx, 2).border = totalBorder;
+
+          const cGrand = ws.getCell(totalRowIdx, 3);
+          const grandSum = state.households.reduce((sum, hh) => sum + (Number(hh.targetTotal) || 0), 0);
+          if (state.households.length > 0) {
+            cGrand.value = { formula: `SUM(C${startRow}:C${lastDataRow})`, result: grandSum };
+          } else {
+            cGrand.value = 0;
           }
-          rows.push(row);
-        });
+          cGrand.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+          cGrand.alignment = { horizontal: 'center', vertical: 'middle' };
+          cGrand.numFmt = '#,##0';
+          cGrand.border = totalBorder;
 
-        const csvContent = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `thong_ke_nuoc_T${state.month}_${state.year}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Đã tải file Excel (CSV) về máy');
+          ws.mergeCells(totalRowIdx, 4, totalRowIdx, totalCols);
+          for (let col = 4; col <= totalCols; col++) {
+            ws.getCell(totalRowIdx, col).border = totalBorder;
+          }
+
+          // Signature footer
+          const signRow = totalRowIdx + 2;
+          const signStartCol = Math.max(4, totalCols - 7);
+          ws.mergeCells(signRow, signStartCol, signRow, totalCols);
+          const cDate = ws.getCell(signRow, signStartCol);
+          cDate.value = `Ngày ...... tháng ...... năm ${state.year}`;
+          cDate.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF000000' } };
+          cDate.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          ws.mergeCells(signRow + 1, signStartCol, signRow + 1, totalCols);
+          const cRole = ws.getCell(signRow + 1, signStartCol);
+          cRole.value = 'Người lập bảng';
+          cRole.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF000000' } };
+          cRole.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column widths tuned for crisp A4 landscape fit
+          ws.getColumn(1).width = 6;
+          ws.getColumn(2).width = 25;
+          ws.getColumn(3).width = 9.5;
+          for (let d = 0; d < numDays; d++) {
+            ws.getColumn(4 + d).width = 4.7;
+          }
+
+          const lastColLetter = ws.getColumn(totalCols).letter;
+          ws.pageSetup.printArea = `A1:${lastColLetter}${signRow + 3}`;
+
+          const buffer = await wb.xlsx.writeBuffer();
+          const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `thong_ke_nuoc_T${state.month}_${state.year}_A4_ngang.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Đã tải file Excel (.xlsx) in ngang A4 về máy');
+        } catch (err) {
+          showToast('Không thể xuất file Excel: ' + (err && err.message ? err.message : 'Lỗi'));
+        }
       }
 
       function bindEvents() {
@@ -670,7 +948,26 @@
         });
 
         document.getElementById('btnRedistributeAll').addEventListener('click', redistributeAll);
-        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+        document.getElementById('btnExportCsv').addEventListener('click', exportExcel);
+
+        const monthTotalInput = document.getElementById('inputMonthGrandTotal');
+        const handleSplitMonth = () => {
+          const rawVal = monthTotalInput.value.trim();
+          if (rawVal === '') {
+            showToast('Hãy nhập tổng số lít cả tháng trước');
+            monthTotalInput.focus();
+            return;
+          }
+          const val = Math.max(0, Math.round(Number(rawVal) || 0));
+          monthTotalInput.value = String(val);
+          splitTotalAcrossHouseholds(val);
+        };
+        document.getElementById('btnSplitMonthTotal').addEventListener('click', handleSplitMonth);
+        monthTotalInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            handleSplitMonth();
+          }
+        });
 
         const tableBody = document.getElementById('tableBody');
         tableBody.addEventListener('change', (e) => {
