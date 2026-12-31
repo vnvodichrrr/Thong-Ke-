@@ -723,16 +723,21 @@
 
         if (typeof ExcelJS === 'undefined') {
           // Fallback to CSV if ExcelJS CDN cannot load
-          const headers = ['STT', 'Tên hộ gia đình', 'Tổng'];
+          const headers = ['STT', 'Hộ / ngày'];
           for (let d = 1; d <= numDays; d++) headers.push(String(d));
+          headers.push('Tổng cộng');
           const rows = [headers];
           state.households.forEach((hh, idx) => {
-            const row = [idx + 1, `"${hh.name.replace(/"/g, '""')}"`, Number(hh.targetTotal) || 0];
+            const row = [idx + 1, `"${hh.name.replace(/"/g, '""')}"`];
             for (let d = 0; d < numDays; d++) row.push(hh.days[d] || 0);
+            row.push(Number(hh.targetTotal) || 0);
             rows.push(row);
           });
           const grandTotal = state.households.reduce((sum, hh) => sum + (Number(hh.targetTotal) || 0), 0);
-          rows.push(['', '"TỔNG CỘNG"', grandTotal]);
+          const totRow = ['', '"TỔNG CỘNG"'];
+          for (let d = 0; d < numDays; d++) totRow.push('');
+          totRow.push(grandTotal);
+          rows.push(totRow);
           const csvContent = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
           const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
           const url = URL.createObjectURL(blob);
@@ -750,7 +755,7 @@
         try {
           const wb = new ExcelJS.Workbook();
           const ws = wb.addWorksheet(`Thang ${state.month}_${state.year}`, {
-            views: [{ state: 'frozen', xSplit: 3, ySplit: 4, showGridLines: true }],
+            views: [{ state: 'frozen', xSplit: 2, ySplit: 4, showGridLines: true }],
             pageSetup: {
               paperSize: 9, // A4
               orientation: 'landscape',
@@ -788,9 +793,10 @@
           // Row 3: Spacer
           ws.getRow(3).height = 8;
 
-          // Row 4: Headers (STT, Tên hộ gia đình, Tổng, 1..numDays)
-          const headers = ['STT', 'Tên hộ gia đình', 'Tổng'];
+          // Row 4: Headers (STT, Hộ / ngày, 1..numDays, Tổng cộng)
+          const headers = ['STT', 'Hộ / ngày'];
           for (let d = 1; d <= numDays; d++) headers.push(String(d));
+          headers.push('Tổng cộng');
           const headerRow = ws.getRow(4);
           headerRow.height = 32;
           headers.forEach((text, i) => {
@@ -800,6 +806,8 @@
             c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
             c.border = headerBorder;
           });
+
+          const lastColLetter = ws.getColumn(totalCols).letter;
 
           // Data rows (no background fill, pure black borders)
           const startRow = 5;
@@ -819,42 +827,43 @@
             cName.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
             cName.border = cellBorder;
 
-            const cTotal = r.getCell(3);
-            cTotal.value = Number(hh.targetTotal) || 0;
-            cTotal.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
-            cTotal.alignment = { horizontal: 'center', vertical: 'middle' };
-            cTotal.numFmt = '#,##0';
-            cTotal.border = cellBorder;
-
             for (let d = 0; d < numDays; d++) {
               const val = Number(hh.days[d]) || 0;
-              const cDay = r.getCell(4 + d);
+              const cDay = r.getCell(3 + d);
               cDay.value = val;
               cDay.font = { name: 'Arial', size: 11, bold: val > 0, color: { argb: 'FF000000' } };
               cDay.alignment = { horizontal: 'center', vertical: 'middle' };
               cDay.numFmt = '#,##0';
               cDay.border = cellBorder;
             }
+
+            const cTotal = r.getCell(totalCols);
+            cTotal.value = Number(hh.targetTotal) || 0;
+            cTotal.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
+            cTotal.alignment = { horizontal: 'center', vertical: 'middle' };
+            cTotal.numFmt = '#,##0';
+            cTotal.border = cellBorder;
           });
 
-          // Total row: only grand total of all households (no daily column totals)
+          // Total row: only grand total of all households in the last column
           const lastDataRow = Math.max(startRow, startRow + state.households.length - 1);
           const totalRowIdx = state.households.length > 0 ? lastDataRow + 1 : startRow;
           const totalRow = ws.getRow(totalRowIdx);
           totalRow.height = 30;
 
-          ws.mergeCells(totalRowIdx, 1, totalRowIdx, 2);
+          ws.mergeCells(totalRowIdx, 1, totalRowIdx, totalCols - 1);
           const cTotLbl = ws.getCell(totalRowIdx, 1);
           cTotLbl.value = 'TỔNG CỘNG';
           cTotLbl.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF000000' } };
-          cTotLbl.alignment = { horizontal: 'center', vertical: 'middle' };
-          ws.getCell(totalRowIdx, 1).border = totalBorder;
-          ws.getCell(totalRowIdx, 2).border = totalBorder;
+          cTotLbl.alignment = { horizontal: 'right', vertical: 'middle', indent: 1 };
+          for (let col = 1; col < totalCols; col++) {
+            ws.getCell(totalRowIdx, col).border = totalBorder;
+          }
 
-          const cGrand = ws.getCell(totalRowIdx, 3);
+          const cGrand = ws.getCell(totalRowIdx, totalCols);
           const grandSum = state.households.reduce((sum, hh) => sum + (Number(hh.targetTotal) || 0), 0);
           if (state.households.length > 0) {
-            cGrand.value = { formula: `SUM(C${startRow}:C${lastDataRow})`, result: grandSum };
+            cGrand.value = { formula: `SUM(${lastColLetter}${startRow}:${lastColLetter}${lastDataRow})`, result: grandSum };
           } else {
             cGrand.value = 0;
           }
@@ -862,11 +871,6 @@
           cGrand.alignment = { horizontal: 'center', vertical: 'middle' };
           cGrand.numFmt = '#,##0';
           cGrand.border = totalBorder;
-
-          ws.mergeCells(totalRowIdx, 4, totalRowIdx, totalCols);
-          for (let col = 4; col <= totalCols; col++) {
-            ws.getCell(totalRowIdx, col).border = totalBorder;
-          }
 
           // Signature footer
           const signRow = totalRowIdx + 2;
@@ -886,12 +890,10 @@
           // Column widths tuned for crisp A4 landscape fit
           ws.getColumn(1).width = 6;
           ws.getColumn(2).width = 25;
-          ws.getColumn(3).width = 9.5;
           for (let d = 0; d < numDays; d++) {
-            ws.getColumn(4 + d).width = 4.7;
+            ws.getColumn(3 + d).width = 4.7;
           }
-
-          const lastColLetter = ws.getColumn(totalCols).letter;
+          ws.getColumn(totalCols).width = 11.5;
           ws.pageSetup.printArea = `A1:${lastColLetter}${signRow + 3}`;
 
           const buffer = await wb.xlsx.writeBuffer();
